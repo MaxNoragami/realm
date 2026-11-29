@@ -14,7 +14,7 @@ export interface Env {
 }
 
 /** The GitHub "owner/repo" of a fork; realm itself has none. */
-export const FORK: string | undefined = undefined;
+export const FORK: string | undefined = "MaxNoragami/realm";
 
 /** The protocol this worker speaks, which apps and the CLI compare with their own. */
 export const VERSION = 4;
