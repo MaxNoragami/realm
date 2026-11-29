@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { MIGRATIONS, realmWorker } from "../src/index.ts";
-import { Lru, VERSION } from "../src/common.ts";
+import { FORK, Lru, VERSION } from "../src/common.ts";
 import { mockD1, mockR2 } from "./mock.ts";
 import { TOKEN, O, execution, setup, mkLink, put, post, tick } from "./setup.ts";
 
@@ -122,7 +122,7 @@ test("info tells a client what a link is without spending a use", async () => {
   ).json();
   assert.deepEqual([d.scope, d.items, d.bytes_left], ["drop", undefined, 5]);
   const o = await (await call("/api/info")).json();
-  assert.deepEqual([o.scope, o.realm, o.fork, typeof o.version, o.build], ["owner", null, undefined, "number", null]);
+  assert.deepEqual([o.scope, o.realm, o.fork, typeof o.version, o.build], ["owner", null, FORK, "number", null]);
   assert.match(await (await call("/api")).text(), /## Realms/);
 });
 
