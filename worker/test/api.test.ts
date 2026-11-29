@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { realmWorker } from "../src/index.ts";
-import { O, TOKEN, setup, mkLink, post, put } from "./setup.ts";
+import { O, TOKEN, execution, setup, mkLink, post, put } from "./setup.ts";
 
 test("auth required", async () => {
   const { call } = setup();
@@ -445,7 +445,7 @@ test("a poll from a page's since returns every item added after it, two isolates
       body: "there",
       headers: { authorization: `Bearer ${TOKEN}` },
     });
-    assert.equal((await other.fetch(req, env)).status, 201);
+    assert.equal((await other.fetch(req, env, execution())).status, 201);
   } finally {
     Date.now = now;
   }

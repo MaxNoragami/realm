@@ -7,6 +7,10 @@ export interface Env {
   REALM_ACCOUNT?: string;
   /** This worker's script name on Cloudflare, if not "realm". */
   REALM_WORKER?: string;
+  /** Optional URL that gets an `items.created` event, as a POST, after each request that adds items. */
+  WEBHOOK_URL?: string;
+  /** Optional token sent to WEBHOOK_URL as `Authorization: Bearer <token>`. */
+  WEBHOOK_TOKEN?: string;
 }
 
 /** The GitHub "owner/repo" of a fork; realm itself has none. */
@@ -72,9 +76,13 @@ export function linkFromRow(row: LinkRow): Link {
   return { ...row, selection: row.selection === 1 };
 }
 
+/** The part of the runtime's ExecutionContext the worker uses: work that goes on after the response. */
+export type Exec = Pick<ExecutionContext, "waitUntil">;
+
 interface CtxBase {
   req: Request;
   env: Env;
+  exec: Exec;
   url: URL;
   baseUrl: string;
   src: string;
