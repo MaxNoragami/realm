@@ -17,6 +17,7 @@ import {
   type Upload,
 } from "./common.ts";
 import { consume } from "./realms.ts";
+import { callWebhook } from "./webhook.ts";
 
 export async function list(ctx: RealmCtx): Promise<Response> {
   need(ctx, "read");
@@ -104,6 +105,7 @@ export async function createFromBody(ctx: RealmCtx): Promise<Response> {
       if (!caption?.trim()) throw new HttpError(400, "nothing to save");
       created.push(await insertNote(ctx, caption));
     }
+    callWebhook(ctx, created);
     return json(created.length === 1 ? publicItem(created[0]) : { items: created.map(publicItem) }, 201);
   }
 
@@ -115,7 +117,9 @@ export async function createFromBody(ctx: RealmCtx): Promise<Response> {
     body = await ctx.req.text();
   }
   if (!body.trim()) throw new HttpError(400, "empty note");
-  return json(publicItem(await insertNote(ctx, body)), 201);
+  const note = await insertNote(ctx, body);
+  callWebhook(ctx, [note]);
+  return json(publicItem(note), 201);
 }
 
 async function insertNote(ctx: RealmCtx, body: string): Promise<Item> {
@@ -371,6 +375,7 @@ export async function completeUpload(ctx: RealmCtx, id: string): Promise<Respons
     created: Date.now(),
   };
   await ctx.env.DB.batch([ctx.env.DB.prepare("DELETE FROM uploads WHERE id = ?").bind(id), insertStmt(ctx.env, item)]);
+  callWebhook(ctx, [item]);
   return json(publicItem(item), 201);
 }
 

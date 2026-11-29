@@ -16,6 +16,7 @@ import {
   linkFromRow,
   type Ctx,
   type Env,
+  type Exec,
   type Item,
   type LinkRow,
   type OwnerCtx,
@@ -38,6 +39,7 @@ import {
 } from "./items.ts";
 import { agentHelp, htmlPage } from "./page.ts";
 import { createRealm, deleteRealm, links, realmsWithStats, renameRealm } from "./realms.ts";
+import { callWebhook } from "./webhook.ts";
 
 /** Each step runs once, in order, as one transaction. Append new steps; never edit old ones. */
 export const MIGRATIONS: string[][] = [
@@ -151,11 +153,11 @@ type Owners = Lru<string, { ok: boolean; until: number }>;
 /** The worker as one isolate runs it; `owners` caches answers about Cloudflare logins, by token hash. */
 export function realmWorker(owners: Owners = new Lru(500)) {
   return {
-    async fetch(req: Request, env: Env): Promise<Response> {
+    async fetch(req: Request, env: Env, exec: Exec): Promise<Response> {
       if (req.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
       try {
         await ready(env);
-        return cors(await handle(req, env, owners));
+        return cors(await handle(req, env, exec, owners));
       } catch (e) {
         if (e instanceof HttpError) return cors(json({ error: e.message }, e.status));
         console.error(e);
@@ -192,7 +194,7 @@ export function realmWorker(owners: Owners = new Lru(500)) {
 
 export default realmWorker();
 
-async function handle(req: Request, env: Env, owners: Owners): Promise<Response> {
+async function handle(req: Request, env: Env, exec: Exec, owners: Owners): Promise<Response> {
   const url = new URL(req.url);
   let parts: string[];
   try {
@@ -210,6 +212,7 @@ async function handle(req: Request, env: Env, owners: Owners): Promise<Response>
     const ctx: OwnerCtx = {
       req,
       env,
+      exec,
       url,
       scope: "owner",
       link: null,
@@ -232,6 +235,7 @@ async function handle(req: Request, env: Env, owners: Owners): Promise<Response>
     const ctx: RealmCtx = {
       req,
       env,
+      exec,
       url,
       scope: link.scope,
       link,
@@ -346,6 +350,7 @@ async function route(ctx: RealmCtx, p: string[]): Promise<Response> {
   if (a === "files" && b && m === "PUT") {
     need(ctx, "write");
     const item = await putFile(ctx, b, ctx.req.headers.get("content-type"), ctx.req, ctx.url.searchParams.get("text"));
+    callWebhook(ctx, [item]);
     return json(publicItem(item), 201);
   }
 

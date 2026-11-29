@@ -25,6 +25,12 @@ Then log in from the app or with `realm login`. Any Cloudflare login that can ma
 
 For scripts that can't log in through a browser, set an owner token: `openssl rand -base64 32 | tee /dev/stderr | npx wrangler secret put REALM_TOKEN`. `npm run serve` runs the worker locally with in-memory storage and the token `dev`.
 
+To let another service, such as n8n, react to new items, run `npx wrangler secret put WEBHOOK_URL`, and `npx wrangler secret put WEBHOOK_TOKEN` if the service takes a token. After each request that adds items, the worker POSTs one event to `WEBHOOK_URL`, with `Authorization: Bearer <WEBHOOK_TOKEN>` when the token is set. The worker sends the event in the background and logs a failure, so a slow or failing webhook never delays or fails an upload. `npm run serve` reads both from the environment. The event lists every item the request added, as the API returns them:
+
+```json
+{"event":"items.created","realm":{"id":"main","name":"Main"},"items":[{"id":"0mx1y6fkqxuag","kind":"note","text":"buy oat milk","name":null,"mime":null,"size":null,"realm":"main","src":"cli","created":1795963300448}]}
+```
+
 To fork realm, set `FORK` in `worker/src/common.ts` and `Api.FORK` in `app/core/src/commonMain/kotlin/realm/Api.kt`. The app then deploys your fork's releases and never replaces a worker that runs another fork. To let the app update itself from your releases, make an ECDSA P-256 key and put its public half in `Api.APP_KEY` and its private half in the secret `APP_SIGNING_KEY`.
 
 ## Run the app

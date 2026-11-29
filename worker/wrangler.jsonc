@@ -10,5 +10,7 @@
     "crons": ["17 4 * * *"], // daily cleanup of abandoned uploads, files R2 refused to delete, and dead links
   },
   // secrets: REALM_ACCOUNT (set by `realm login`, lets Cloudflare logins in as owner),
-  //          REALM_TOKEN (optional fixed owner token: `npx wrangler secret put REALM_TOKEN`)
+  //          REALM_TOKEN (optional fixed owner token: `npx wrangler secret put REALM_TOKEN`),
+  //          WEBHOOK_URL (optional, gets an items.created event when items are added: `npx wrangler secret put WEBHOOK_URL`),
+  //          WEBHOOK_TOKEN (optional, sent to WEBHOOK_URL as a bearer token: `npx wrangler secret put WEBHOOK_TOKEN`)
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker, { MIGRATIONS, realmWorker } from "../src/index.ts";
 import { Lru, VERSION } from "../src/common.ts";
 import { mockD1, mockR2 } from "./mock.ts";
-import { TOKEN, O, setup, mkLink, put, post, tick } from "./setup.ts";
+import { TOKEN, O, execution, setup, mkLink, put, post, tick } from "./setup.ts";
 
 // ---------- realms ----------
 
@@ -145,7 +145,7 @@ test("an existing database migrates: items land in Main, item links become selec
   D1.db.exec(`INSERT INTO links (token, scope, item, created) VALUES ('tok', 'item', 'old1', 1)`);
   const env = { DB: D1, BUCKET: mockR2(), REALM_TOKEN: TOKEN } as never;
   const call = (path: string) =>
-    worker.fetch(new Request(O + path, { headers: { authorization: `Bearer ${TOKEN}` } }), env);
+    worker.fetch(new Request(O + path, { headers: { authorization: `Bearer ${TOKEN}` } }), env, execution());
 
   const l = await (await call("/api/realms/main/items?q=before")).json();
   assert.deepEqual(
@@ -176,7 +176,11 @@ test("a Cloudflare login that can manage the worker is the owner", async () => {
     const env = { DB: mockD1(), BUCKET: mockR2(), REALM_ACCOUNT: "acc1" } as never;
     let isolate = realmWorker();
     const call = (token: string) =>
-      isolate.fetch(new Request(O + "/api/realms", { headers: { authorization: `Bearer ${token}` } }), env);
+      isolate.fetch(
+        new Request(O + "/api/realms", { headers: { authorization: `Bearer ${token}` } }),
+        env,
+        execution(),
+      );
 
     const asked = () => seen.filter((u) => u.includes("cloudflare")).length;
     assert.equal((await call("cf-owner")).status, 200);
@@ -193,14 +197,24 @@ test("a Cloudflare login that can manage the worker is the owner", async () => {
     const fixed = { DB: mockD1(), BUCKET: mockR2(), REALM_TOKEN: TOKEN } as never;
     const n = seen.length;
     assert.equal(
-      (await worker.fetch(new Request(O + "/api/realms", { headers: { authorization: "Bearer cf-owner" } }), fixed))
-        .status,
+      (
+        await worker.fetch(
+          new Request(O + "/api/realms", { headers: { authorization: "Bearer cf-owner" } }),
+          fixed,
+          execution(),
+        )
+      ).status,
       401,
     );
     assert.equal(seen.length, n);
     assert.equal(
-      (await worker.fetch(new Request(O + "/api/realms", { headers: { authorization: `Bearer ${TOKEN}` } }), fixed))
-        .status,
+      (
+        await worker.fetch(
+          new Request(O + "/api/realms", { headers: { authorization: `Bearer ${TOKEN}` } }),
+          fixed,
+          execution(),
+        )
+      ).status,
       200,
     );
   } finally {
